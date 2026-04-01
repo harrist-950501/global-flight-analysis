@@ -6,18 +6,16 @@ format:
     theme: [flatly, custom.scss]
     embed-resources: true
 execute:
-  echo: true
+  echo: false
+  warning: false
+  message: false
 editor: visual
 ---
 
-# Setup
-
-## Row 1 {height="30%"}
-
-### Column 1
-
-::: {.card .code-block title="Loading Libraries"}
 ```{r}
+#| label: setup-load-libraries
+# Setup: load analysis libraries used throughout the dashboard.
+
 # Read large parquet files efficiently
 library("arrow")
 # Convert between country codes and standardized country names
@@ -33,12 +31,11 @@ library("DT")
 # Load core tidyverse packages (dplyr, ggplot2, tidyr, stringr, etc.)
 library("tidyverse")
 ```
-:::
 
-### Column 2
-
-::: {.card .code-block title="Loading data sets"}
 ```{r}
+#| label: setup-load-data
+# Setup: load the core flight schedule and airport reference datasets.
+
 # Load flight schedule data and airport data
 
 flight_df <- read_parquet("../data/2025_Q4.parquet")
@@ -47,12 +44,11 @@ airports_df <- read.csv("../data/airports.csv")
 flihgt_rows <- nrow(flight_df)
 airports_rows <- nrow(airports_df)
 ```
-:::
 
-## Row 2 {height="70%"}
-
-::: {.card .code-block title="Data wragling"}
 ```{r}
+#| label: setup-wrangle-data
+# Setup: clean airport and flight records, then build the joined analysis base table.
+
 # Clear out the flights without "Airline"
 flight_df <-
   flight_df |>
@@ -123,7 +119,6 @@ international_flights_df <-
   flights_airports_df |>
   filter(origin_country != dest_country)
 ```
-:::
 
 # Introduction
 
@@ -180,10 +175,10 @@ This analysis uses public, non-sensitive aviation data, but uneven ADS-B coverag
 - Sample evaluation: Advantage: It offers broad geographic coverage and the airport metadata needed to connect flight movements to countries and regions. Limitation: Because it is partly crowdsourced, updates for smaller or less active facilities may lag behind current conditions.
 :::
 
-# Processing data
-
-::: {.card .code-block title="Graph for Global Flight Concentration"}
 ```{r}
+#| label: processing-build-analysis-objects
+# Processing data: derive reusable country, hub, and U.S. analysis objects for the report.
+
 ### Build country-level flight totals (departures + arrivals)
 inter_flight_by_country_df <-
   international_flights_df |>
@@ -353,10 +348,11 @@ global_cum_share_line_plot <-
     y = "Cumulative Share"
   )
 ```
-:::
 
-::: {.card .code-block title="Graph for Hubs"}
 ```{r}
+#| label: processing-build-hub-analysis-objects
+# Processing data: derive reusable hub concentration objects for the report.
+
 ### Global Hub Dominance
 
 # Arrival data
@@ -476,10 +472,11 @@ global_top_country_hub_plot <-
     y = "Top 3 airport share"
   )
 ```
-:::
 
-::: {.card .code-block title="Graph for U.S."}
 ```{r}
+#| label: processing-build-us-analysis-objects
+# Processing data: derive reusable U.S. comparison and mapping objects for the report.
+
 # Statistics on the number of international flights from US to various countries
 outbound_df <- flights_airports_df |>
   # The departure point is US, destination is not US
@@ -655,7 +652,6 @@ us_top_inter_interactive <- ggplotly(us_top_inter_plot, tooltip = "text")
 # Turn the U.S. domestic state map into an interactive plot
 us_top_domes_interactive <- ggplotly(us_top_domes_plot, tooltip = "text")
 ```
-:::
 
 # Global
 
@@ -716,7 +712,19 @@ global_cum_share_line_plot
 ::: {.card title="Data about the hub dominance"}
 ```{r}
 #| echo: false
-hub_datatable |> datatable()
+global_country_hub_data |>
+  mutate(
+    top_1_share = round(top_1_share * 100, 1),
+    top_3_share = round(top_3_share * 100, 1)
+  ) |>
+  select(
+    country_name,
+    flight_total,
+    top_1_share,
+    top_3_share
+  ) |>
+  arrange(desc(flight_total)) |>
+  datatable()
 ```
 :::
 
